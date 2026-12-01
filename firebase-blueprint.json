@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access information",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique user ID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address",
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name",
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "description": "User role in DigiCanteen",
+          "enum": ["STUDENT", "STAFF", "SUB_ADMIN", "MAIN_ADMIN"]
+        },
+        "collegeId": {
+          "type": "string",
+          "description": "Associated college ID",
+          "maxLength": 64
+        },
+        "foodOutletId": {
+          "type": "string",
+          "description": "Assigned food outlet ID if staff or sub-admin",
+          "maxLength": 64
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether user's email has been verified"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Account creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Profile update timestamp"
+        }
+      },
+      "required": ["id", "email", "name", "role"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student academic details and contact info",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Referenced User document ID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Student college email",
+          "maxLength": 256
+        },
+        "studentNumber": {
+          "type": "string",
+          "description": "Student roll or admission number",
+          "maxLength": 64
+        },
+        "department": {
+          "type": "string",
+          "description": "Department / Branch",
+          "maxLength": 128
+        },
+        "year": {
+          "type": "string",
+          "description": "Year of study",
+          "maxLength": 32
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Contact phone number",
+          "maxLength": 24
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last updated timestamp"
+        }
+      },
+      "required": ["userId", "email"]
+    },
+    "FoodOutlet": {
+      "title": "FoodOutlet",
+      "description": "Food outlet or canteen in the college",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Food outlet identifier",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Outlet name",
+          "maxLength": 128
+        },
+        "code": {
+          "type": "string",
+          "description": "Outlet short code",
+          "maxLength": 32
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of outlet",
+          "enum": ["CANTEEN", "KIOSK", "CAFETERIA", "MESS"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Operating status",
+          "enum": ["ACTIVE", "INACTIVE", "MAINTENANCE"]
+        },
+        "location": {
+          "type": "string",
+          "description": "Location description inside campus",
+          "maxLength": 256
+        },
+        "openingTime": {
+          "type": "string",
+          "description": "Opening time HH:mm",
+          "maxLength": 16
+        },
+        "closingTime": {
+          "type": "string",
+          "description": "Closing time HH:mm",
+          "maxLength": 16
+        },
+        "lunchCutoffTime": {
+          "type": "string",
+          "description": "Lunch order cutoff HH:mm",
+          "maxLength": 16
+        },
+        "collegeId": {
+          "type": "string",
+          "description": "College ID",
+          "maxLength": 64
+        },
+        "assignedSubAdminId": {
+          "type": "string",
+          "description": "Assigned sub-admin user ID",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Update timestamp"
+        }
+      },
+      "required": ["id", "name", "code", "type", "status"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Order placed by a student (online app) or walk-in customer (counter POS)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Order unique ID",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Display order reference number",
+          "maxLength": 64
+        },
+        "userId": {
+          "type": "string",
+          "description": "Optional User ID of purchaser (null/omitted for anonymous walk-in Counter POS orders)",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Email of purchaser",
+          "maxLength": 256
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Walk-in student or customer display name for POS orders",
+          "maxLength": 128
+        },
+        "rollNumber": {
+          "type": "string",
+          "description": "Optional student roll/admission number for walk-in POS orders",
+          "maxLength": 64
+        },
+        "orderSource": {
+          "type": "string",
+          "description": "Origin channel of the order",
+          "enum": ["ONLINE_APP", "COUNTER_POS"]
+        },
+        "outletId": {
+          "type": "string",
+          "description": "Target food outlet ID",
+          "maxLength": 64
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total order amount in INR"
+        },
+        "status": {
+          "type": "string",
+          "description": "Order fulfillment status",
+          "enum": ["PENDING", "CONFIRMED", "PREPARING", "READY", "COLLECTED", "CANCELLED"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "description": "Payment status",
+          "enum": ["PENDING", "SUCCESS", "FAILED", "REFUNDED"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Payment method used",
+          "enum": ["CASH", "COUNTER_CASH", "COUNTER_UPI", "ONLINE_UPI", "WALLET"]
+        },
+        "tokenCode": {
+          "type": "string",
+          "description": "QR pickup token code",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Order creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Order last updated timestamp"
+        }
+      },
+      "required": ["id", "orderNumber", "outletId", "totalAmount", "status", "paymentStatus"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Administrative security and action audit log",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Audit event ID",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "description": "User ID performing the action",
+          "maxLength": 128
+        },
+        "actorEmail": {
+          "type": "string",
+          "description": "Email of the actor",
+          "maxLength": 256
+        },
+        "action": {
+          "type": "string",
+          "description": "Action performed",
+          "maxLength": 128
+        },
+        "resource": {
+          "type": "string",
+          "description": "Resource modified",
+          "maxLength": 128
+        },
+        "details": {
+          "type": "string",
+          "description": "Details description",
+          "maxLength": 1000
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Audit event timestamp"
+        }
+      },
+      "required": ["id", "actorEmail", "action", "resource", "timestamp"]
+    },
+    "TestConnection": {
+      "title": "TestConnection",
+      "description": "Health check document to verify connection",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles across the college"
+    },
+    "/users/{userId}/private/{profileId}": {
+      "schema": "UserProfile",
+      "description": "Subcollection isolating user private academic and contact PII"
+    },
+    "/outlets/{outletId}": {
+      "schema": "FoodOutlet",
+      "description": "Configured food outlets and canteens"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Student and staff meal orders"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "College administration activity and audit records"
+    },
+    "/test/{testId}": {
+      "schema": "TestConnection",
+      "description": "Health check documents for connection test"
+    }
+  }
+}

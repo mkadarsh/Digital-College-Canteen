@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code, kbd, samp, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@page thermal80 {
+  size: 80mm auto;
+  margin: 2mm;
+}
+
+@page thermal58 {
+  size: 58mm auto;
+  margin: 2mm;
+}
+
+.pos-thermal-receipt {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.pos-thermal-receipt[data-paper-width='80mm'] {
+  width: 80mm;
+  max-width: 100%;
+}
+
+.pos-thermal-receipt[data-paper-width='58mm'] {
+  width: 58mm;
+  max-width: 100%;
+}
+
+.pos-thermal-qr {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@media print {
+  @page {
+    margin: 4mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .pos-thermal-receipt[data-paper-width='80mm'] {
+    page: thermal80;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 1mm !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .pos-thermal-receipt[data-paper-width='58mm'] {
+    page: thermal58;
+    width: 54mm !important;
+    max-width: 54mm !important;
+    margin: 0 auto !important;
+    padding: 1.5mm 0.5mm !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .pos-thermal-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

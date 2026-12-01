@@ -1,0 +1,280 @@
+// CampusBite / DigiCanteen Prisma Schema
+// Supports both Online App Pre-Orders and Counter POS Walk-In Orders
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MAIN_ADMIN
+  SUB_ADMIN
+  STAFF
+  STUDENT
+  ADMIN
+  OUTLET_ADMIN
+}
+
+enum OrderSource {
+  ONLINE_APP
+  COUNTER_POS
+}
+
+enum PaymentMethod {
+  ONLINE_UPI
+  CASH
+  COUNTER_UPI
+  COUNTER
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  CANCELLED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PAYMENT_PENDING
+  PLACED
+  PREPARING
+  READY_FOR_PICKUP
+  CLAIMED
+  EXPIRED
+  CANCELLED
+}
+
+model College {
+  id                  String       @id
+  name                String
+  code                String       @unique
+  shortCode           String
+  emailDomain         String?
+  allowedEmailDomains String[]
+  isActive            Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  outlets             FoodOutlet[]
+  users               User[]
+  orders              Order[]
+}
+
+model FoodOutlet {
+  id              String              @id
+  collegeId       String
+  college         College             @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  name            String
+  code            String
+  type            String              @default("CANTEEN")
+  location        String
+  isOpen          Boolean             @default(true)
+  openTime        String              @default("08:30")
+  closeTime       String              @default("17:30")
+  lunchCutoffTime String              @default("10:30")
+  isActive        Boolean             @default(true)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  categories      Category[]
+  menuItems       MenuItem[]
+  orders          Order[]
+  payments        Payment[]
+  tokenCounters   DailyTokenCounter[]
+
+  @@index([collegeId])
+}
+
+model User {
+  id            String    @id
+  email         String    @unique
+  name          String
+  role          UserRole  @default(STUDENT)
+  collegeId     String?
+  college       College?  @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  foodOutletId  String?
+  studentId     String?
+  department    String?
+  year          String?
+  phone         String?
+  emailVerified Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  orders        Order[]
+
+  @@index([collegeId, role])
+}
+
+model Category {
+  id                String      @id
+  canteenId         String
+  canteen           FoodOutlet  @relation(fields: [canteenId], references: [id], onDelete: Cascade)
+  name              String
+  slug              String
+  prefix            String
+  orderingStartTime String      @default("08:30")
+  orderingEndTime   String      @default("17:30")
+  orderingMode      String      @default("PRE_ORDER")
+  isActive          Boolean     @default(true)
+  displayOrder      Int         @default(0)
+
+  menuItems         MenuItem[]
+
+  @@index([canteenId])
+}
+
+model MenuItem {
+  id                   String      @id
+  canteenId            String
+  canteen              FoodOutlet  @relation(fields: [canteenId], references: [id], onDelete: Cascade)
+  categoryId           String
+  category             Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name                 String
+  description          String      @default("")
+  price                Float
+  imageUrl             String      @default("")
+  isVegetarian         Boolean     @default(true)
+  isAvailable          Boolean     @default(true)
+  stock                Int         @default(0) @map("availableQuantity")
+  reservedQuantity     Int         @default(0)
+  soldQuantity         Int         @default(0)
+  dailyRestockQuantity Int         @default(0)
+  lowStockThreshold    Int         @default(5)
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  orderItems           OrderItem[]
+
+  @@index([canteenId, categoryId])
+}
+
+model Order {
+  id                   String        @id
+  orderNumber          String        @unique
+  collegeId            String?
+  college              College?      @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  canteenId            String
+  canteen              FoodOutlet    @relation(fields: [canteenId], references: [id], onDelete: Restrict)
+
+  // Nullable for anonymous walk-in Counter POS orders
+  userId               String?
+  user                 User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Walk-in POS tracking & customer metadata
+  orderSource          OrderSource   @default(ONLINE_APP)
+  customerName         String?
+  rollNumber           String?
+  studentName          String
+  userEmail            String?
+  emergencyOverride    Boolean       @default(false)
+  createdByUserId      String?
+  createdByUserName    String?
+  notes                String?
+
+  itemsSummary         String
+  subtotal             Float
+  tax                  Float         @default(0)
+  serviceFee           Float         @default(0)
+  total                Float
+
+  paymentMethod        PaymentMethod @default(ONLINE_UPI)
+  paymentStatus        PaymentStatus @default(PENDING)
+  paymentReference     String?
+  paymentConfirmedAt   DateTime?
+  paymentConfirmedBy   String?
+
+  orderStatus          OrderStatus   @default(PLACED)
+  token                String
+  tokenPrefix          String
+  tokenNumber          Int
+  qrPayload            String
+  qrSignature          String
+  businessDate         String
+  pickupExpiryMinutes  Int           @default(30)
+  readyAt              DateTime?
+  pickupExpiry         DateTime?
+  claimedAt            DateTime?
+  cancelledAt          DateTime?
+  cancelReason         String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  items                OrderItem[]
+  payment              Payment?
+
+  @@index([canteenId, businessDate])
+  @@index([orderSource, paymentMethod])
+  @@index([userId])
+}
+
+model OrderItem {
+  id           String   @id
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+  name         String
+  unitPrice    Float
+  quantity     Int
+  subtotal     Float
+  isVegetarian Boolean  @default(true)
+
+  @@index([orderId])
+}
+
+model Payment {
+  id               String        @id
+  canteenId        String
+  canteen          FoodOutlet    @relation(fields: [canteenId], references: [id], onDelete: Restrict)
+  orderId          String        @unique
+  order            Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paymentIntentId  String
+  amount           Float
+  currency         String        @default("INR")
+  method           PaymentMethod @default(ONLINE_UPI)
+  status           PaymentStatus @default(PENDING)
+  transactionRef   String        @unique
+  businessDate     String?
+  paidAt           DateTime?
+  expiresAt        DateTime?
+  verifiedAt       DateTime?
+  verifiedByUserId String?
+  verifiedByName   String?
+  cashierNotes     String?
+  createdAt        DateTime      @default(now())
+
+  @@index([canteenId, businessDate])
+}
+
+model DailyTokenCounter {
+  id            String     @id
+  canteenId     String
+  canteen       FoodOutlet @relation(fields: [canteenId], references: [id], onDelete: Cascade)
+  businessDate  String
+  prefix        String
+  currentNumber Int        @default(0)
+
+  @@unique([canteenId, businessDate, prefix])
+}
+
+model AuditLog {
+  id        String   @id
+  userId    String
+  userEmail String
+  userRole  UserRole
+  action    String
+  entity    String
+  entityId  String
+  details   String
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

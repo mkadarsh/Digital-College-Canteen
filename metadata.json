@@ -1,0 +1,6 @@
+{
+  "name": "College Canteen Pre-Ordering & Digital Token System",
+  "description": "Production-ready College Canteen Pre-Ordering and Digital Token System with live inventory, meal cutoffs, atomic token generation, QR verification, kitchen dashboard, counter pickup, and analytics.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

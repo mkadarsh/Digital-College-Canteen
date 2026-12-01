@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'adarshmk199@gmail.com' && isVerified()) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Validators
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'role']) &&
+        data.keys().hasOnly(['id', 'email', 'name', 'role', 'collegeId', 'foodOutletId', 'emailVerified', 'createdAt', 'updatedAt', 'phone']) &&
+        data.id is string && isValidId(data.id) &&
+        data.email is string && data.email.size() <= 256 &&
+        data.name is string && data.name.size() <= 128 &&
+        data.role in ['STUDENT', 'STAFF', 'SUB_ADMIN', 'MAIN_ADMIN'] &&
+        (!('collegeId' in data) || (data.collegeId is string && data.collegeId.size() <= 64)) &&
+        (!('foodOutletId' in data) || (data.foodOutletId is string && data.foodOutletId.size() <= 64)) &&
+        (!('emailVerified' in data) || data.emailVerified is bool) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'email']) &&
+        data.keys().hasOnly(['userId', 'email', 'studentNumber', 'department', 'year', 'phoneNumber', 'updatedAt']) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.email is string && data.email.size() <= 256 &&
+        (!('studentNumber' in data) || (data.studentNumber is string && data.studentNumber.size() <= 64)) &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 128)) &&
+        (!('year' in data) || (data.year is string && data.year.size() <= 32)) &&
+        (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 24));
+    }
+
+    function isValidOutlet(data) {
+      return data.keys().hasAll(['id', 'name', 'code', 'type', 'status']) &&
+        data.keys().hasOnly(['id', 'name', 'code', 'type', 'status', 'location', 'openingTime', 'closingTime', 'lunchCutoffTime', 'collegeId', 'assignedSubAdminId', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) &&
+        data.name is string && data.name.size() <= 128 &&
+        data.code is string && data.code.size() <= 32 &&
+        data.type in ['CANTEEN', 'KIOSK', 'CAFETERIA', 'MESS'] &&
+        data.status in ['ACTIVE', 'INACTIVE', 'MAINTENANCE'] &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 256)) &&
+        (!('openingTime' in data) || (data.openingTime is string && data.openingTime.size() <= 16)) &&
+        (!('closingTime' in data) || (data.closingTime is string && data.closingTime.size() <= 16)) &&
+        (!('lunchCutoffTime' in data) || (data.lunchCutoffTime is string && data.lunchCutoffTime.size() <= 16)) &&
+        (!('collegeId' in data) || (data.collegeId is string && data.collegeId.size() <= 64)) &&
+        (!('assignedSubAdminId' in data) || (data.assignedSubAdminId is string && data.assignedSubAdminId.size() <= 128));
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'orderNumber', 'outletId', 'totalAmount', 'status', 'paymentStatus']) &&
+        data.keys().hasOnly(['id', 'orderNumber', 'userId', 'userEmail', 'outletId', 'customerName', 'rollNumber', 'orderSource', 'totalAmount', 'status', 'paymentStatus', 'paymentMethod', 'tokenCode', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) &&
+        data.orderNumber is string && data.orderNumber.size() <= 64 &&
+        (!('userId' in data) || data.userId == null || (data.userId is string && isValidId(data.userId))) &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 256)) &&
+        (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 128)) &&
+        (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 64)) &&
+        (!('orderSource' in data) || data.orderSource in ['ONLINE_APP', 'COUNTER_POS']) &&
+        data.outletId is string && data.outletId.size() <= 64 &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.status in ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'COLLECTED', 'CANCELLED'] &&
+        data.paymentStatus in ['PENDING', 'SUCCESS', 'FAILED', 'REFUNDED'] &&
+        (!('paymentMethod' in data) || data.paymentMethod in ['CASH', 'COUNTER_CASH', 'COUNTER_UPI', 'ONLINE_UPI', 'WALLET']) &&
+        (!('tokenCode' in data) || (data.tokenCode is string && data.tokenCode.size() <= 64));
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorEmail', 'action', 'resource', 'timestamp']) &&
+        data.keys().hasOnly(['id', 'actorId', 'actorEmail', 'action', 'resource', 'details', 'timestamp']) &&
+        data.id is string && isValidId(data.id) &&
+        data.actorEmail is string && data.actorEmail.size() <= 256 &&
+        data.action is string && data.action.size() <= 128 &&
+        data.resource is string && data.resource.size() <= 128 &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 1000));
+    }
+
+    function isValidTest(data) {
+      return data.keys().hasAll(['status']) &&
+        data.keys().hasOnly(['status', 'updatedAt']) &&
+        data.status is string && data.status.size() <= 32;
+    }
+
+    // Connection testing
+    match /test/{testId} {
+      allow get: if isValidId(testId);
+      allow list: if isSignedIn();
+      allow write: if isAdmin() && isValidTest(incoming());
+    }
+
+    // Admins list
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId);
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.id == request.auth.uid);
+      allow create: if isValidId(userId) && isValidUser(incoming()) && (
+        (isOwner(userId) && incoming().id == request.auth.uid && incoming().role == 'STUDENT' && incoming().email == request.auth.token.email) ||
+        isAdmin()
+      );
+      allow update: if isValidId(userId) && isValidUser(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) && incoming().id == existing().id && incoming().email == existing().email && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Split Private Subcollection (PII Isolation)
+      match /private/{profileId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) && isValidUserProfile(incoming()) && incoming().userId == userId;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Food Outlets Collection
+    match /outlets/{outletId} {
+      allow get: if isValidId(outletId);
+      allow list: if true; // Public catalog of college outlets
+      allow create: if isValidId(outletId) && isAdmin() && isValidOutlet(incoming());
+      allow update: if isValidId(outletId) && isAdmin() && isValidOutlet(incoming());
+      allow delete: if isValidId(outletId) && isAdmin();
+    }
+
+    // Orders Collection
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && resource.data.userId != null && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId != null && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(orderId) && isSignedIn() && isValidOrder(incoming()) && (
+        isAdmin() ||
+        ('userId' in incoming() && incoming().userId == request.auth.uid && (!('orderSource' in incoming()) || incoming().orderSource == 'ONLINE_APP'))
+      );
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) && (
+        isAdmin() ||
+        (existing().userId != null && isOwner(existing().userId) && incoming().userId == existing().userId && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Audit Logs Collection (Immutable)
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAuditLog(incoming());
+      allow update, delete: if false; // Strict immutability
+    }
+  }
+}
